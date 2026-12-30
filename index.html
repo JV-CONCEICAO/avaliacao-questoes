@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avaliação de questões</title>
+<style>
+body { font-family: Arial, sans-serif; background: #eceff1; color: #222; margin: 0; line-height: 1.5; }
+header { background: #1d4e6b; color: white; padding: 14px 20px; }
+header h1 { font-size: 20px; margin: 0; }
+main { max-width: 720px; margin: 20px auto; background: white; border: 1px solid #cfd8dc; padding: 24px; box-sizing: border-box; }
+h2 { font-size: 18px; margin-top: 0; }
+button { font-size: 16px; padding: 10px 18px; border: 1px solid #1d4e6b; background: white; color: #1d4e6b; cursor: pointer; }
+button.principal { background: #1d4e6b; color: white; }
+button:disabled { opacity: 0.4; cursor: default; }
+input[type=text], textarea { font: inherit; width: 100%; padding: 8px; border: 1px solid #90a4ae; box-sizing: border-box; }
+
+#topo { display: flex; justify-content: space-between; color: #546e7a; font-size: 14px; }
+#pergunta { font-size: 18px; }
+#alternativas { list-style: none; padding: 0; }
+#alternativas li { padding: 8px 10px; border-bottom: 1px solid #eceff1; }
+#alternativas li.certa { background: #e3f1e4; font-weight: bold; }
+
+fieldset { border: none; padding: 0; margin: 18px 0; }
+legend { font-weight: bold; padding: 0; }
+.dica { color: #546e7a; font-size: 14px; }
+.opcoes { display: flex; gap: 6px; margin-top: 6px; }
+.opcoes label { position: relative; border: 1px solid #90a4ae; min-width: 44px; padding: 9px 0; text-align: center; cursor: pointer; }
+.opcoes input { position: absolute; opacity: 0; }
+.opcoes label:has(:checked) { background: #1d4e6b; color: white; }
+.opcoes label:has(:focus-visible) { outline: 3px solid #f0a030; }
+
+#botoes { display: flex; justify-content: space-between; margin: 24px 0; }
+#enviar, #baixar { margin-bottom: 8px; }
+#lista { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 20px; }
+#lista button { width: 40px; padding: 7px 0; font-size: 14px; border-color: #b0bec5; color: #222; }
+#lista button.feita { background: #cfe3cf; }
+#lista button.atual { border: 2px solid #1d4e6b; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<header><h1>Avaliação de questões de prova</h1></header>
+
+<main id="inicio">
+  <h2>Antes de começar</h2>
+  <p>São 50 questões de múltipla escolha de biologia, história, geografia, física e química.
+  Elas vieram de fontes diferentes e estão misturadas. A alternativa correta já aparece marcada.</p>
+  <p>Em cada questão, dê uma nota de 1 a 5 para três coisas e diga se ela poderia ir para uma prova do jeito que está.</p>
+  <p>As notas ficam salvas neste navegador, então dá para parar e continuar depois.
+  No final é só clicar em enviar. Se não der para fazer todas, envie as que fez.</p>
+  <p>Avalie sozinho e sem usar IA, porque o que interessa é a sua opinião. Se não souber o assunto, pode pular a questão.</p>
+  <p><label for="nome"><b>Seu primeiro nome</b></label></p>
+  <input type="text" id="nome" autocomplete="given-name">
+  <p id="aviso" role="alert"></p>
+  <button class="principal" id="comecar">Começar</button>
+</main>
+
+<main id="avaliacao" hidden>
+  <div id="topo"><span id="contador"></span><span id="materia"></span></div>
+  <p id="pergunta"></p>
+  <ul id="alternativas"></ul>
+  <hr>
+  <div id="notas"></div>
+  <label for="comentario"><b>Comentário</b> <span class="dica">(opcional)</span></label>
+  <textarea id="comentario" rows="2"></textarea>
+
+  <div id="botoes">
+    <button id="anterior">Anterior</button>
+    <button id="proxima" class="principal">Próxima</button>
+  </div>
+
+  <hr>
+  <p id="feitas"></p>
+  <div id="lista"></div>
+  <button id="enviar" class="principal">Enviar minhas notas</button>
+  <button id="baixar">Baixar uma cópia</button>
+  <p id="depois" class="dica" role="status"></p>
+</main>
+
+<script>
+// endereço do script do google que salva o csv no drive
+const endereco = "";
+
+// as questões são as mesmas da planilha resultados/avaliacao.csv
+const questoes = [
+  {"numero": 1, "materia": "física", "pergunta": "Por que um passageiro é projetado para frente quando o ônibus freia bruscamente?", "A": "Porque, pela Primeira Lei de Newton (inércia), o corpo tende a manter seu estado de movimento", "B": "Porque o ônibus exerce uma força de atrito que o empurra para frente", "C": "Porque o ar dentro do ônibus empurra o passageiro para frente quando freia", "D": "Porque o passageiro tem uma massa maior e por isso acelera para frente", "gabarito": "A"},
+  {"numero": 2, "materia": "química", "pergunta": "Qual é a principal razão pela qual moléculas formadas por ligações covalentes apresentam geometrias com ângulos de ligação específicos, diferentemente de compostos iônicos?", "A": "Porque as ligações covalentes envolvem a transferência completa de elétrons entre átomos, criando dipolos permanentes que orientam a estrutura molecular", "B": "Porque as ligações covalentes são altamente direcionais, ao contrário das ligações iônicas que são mantidas por atração coulombiana não direcional", "C": "Porque cada átomo em uma molécula covalente precisa manter uma distância constante do núcleo do outro átomo, já que a ligação iônica permite apenas variações lineares na disposição dos íons", "D": "Porque os pares de elétrons compartilhados nas ligações covalentes repelem igualmente todas as outras ligações, resultando em ângulos fixos determinados pela repulsão eletrostática entre íons", "gabarito": "B"},
+  {"numero": 3, "materia": "biologia", "pergunta": "Qual é a principal consequência ecológica da liberação de oxigênio durante a fotossíntese realizada por plantas, algas e cianobactérias?", "A": "O oxigênio liberado é usado diretamente pelas raízes das plantas para absorver nutrientes do solo de forma mais eficiente", "B": "A produção de oxigênio pelas plantas é responsável principalmente pela formação da camada de ozônio na estratosfera, protegendo a superfície da radiação ultravioleta", "C": "A liberação de oxigênio permite que as plantas respirem à noite e produzam mais gás carbônico para o ambiente", "D": "A fotossíntese libera praticamente todo o oxigênio livre da atmosfera e das águas, sustentando a maior parte dos ecossistemas", "gabarito": "D"},
+  {"numero": 4, "materia": "geografia", "pergunta": "O petróleo continua sendo a fonte de energia mais importante do mundo. A posse de reservas, o transporte e a capacidade de refino figuram como elementos de soberania nacional e estratégicos em um mundo extremamente competitivo. Em relação ao petróleo no Brasil, é correto afirmar:", "A": "As descobertas das reservas nacionais ocorreram a partir dos anos 1980 e a Bacia de Campos (RJ) é hoje a principal produtora do país", "B": "A extração nacional é cada dia maior, mas a inexistência de oleodutos exige que o transporte seja realizado por meio rodoviário", "C": "A maior produção em terra provém do Estado do Rio Grande do Norte e, em mar, do pré-sal situado entre os Estados de São Paulo e Rio de Janeiro", "D": "Apesar de possuir grandes reservas, especialmente com as descobertas do pré-sal, não há refino no país, por isso os derivados são importados", "gabarito": "C"},
+  {"numero": 5, "materia": "história", "pergunta": "Qual foi um fator que contribuiu para o declínio do feudalismo a partir do século XIII?", "A": "A redução da influência da Igreja Católica na vida social", "B": "O surgimento de novas monarquias centralizadas e poderosas", "C": "A ascensão do trabalho escravo em larga escala no campo", "D": "O aumento do poder dos senhores feudais sobre os camponeses", "gabarito": "B"},
+  {"numero": 6, "materia": "química", "pergunta": "Em 2020, o Brasil foi impactado com a notícia de que muitas pessoas haviam se contaminado ao ingerir cerveja. Como se apurou mais tarde, a bebida havia sido contaminada por dietilenoglicol. O fabricante argumentou que havia comprado monoetilenoglicol, e que o dietilenoglicol chegou ao produto por contaminação ou por engano. A respeito desse episódio, pode-se afirmar que, se o dietilenoglicol, que estava dissolvido em água, fosse utilizado no sistema de", "A": "resfriamento na linha de produção de cerveja, esse material poderia ser substituído por etanol, mas não por sal de cozinha", "B": "aquecimento na linha de produção de cerveja, esse material poderia ser substituído por etanol", "C": "resfriamento na linha de produção de cerveja, esse material poderia ser substituído por sal de cozinha", "D": "aquecimento na linha de produção de cerveja, esse material poderia ser substituído por etanol, mas não por sal de cozinha", "gabarito": "C"},
+  {"numero": 7, "materia": "história", "pergunta": "Qual foi a principal consequência política imediata da Revolução Francesa para o sistema de governo que vigorava na França antes de 1789?", "A": "A criação de uma república parlamentar com a manutenção dos privilégios aristocráticos", "B": "O colapso da monarquia absolutista que governava a França há séculos", "C": "A transformação da França em uma monarquia constitucional mantendo o poder absoluto do rei", "D": "A substituição da monarquia por um regime socialista inspirado nas ideias de Karl Marx", "gabarito": "B"},
+  {"numero": 8, "materia": "geografia", "pergunta": "Qual é uma consequência direta do aprofundamento da globalização identificada pelo Fundo Monetário Internacional que afeta simultaneamente as economias nacionais e o meio ambiente global?", "A": "A disseminação de desafios ambientais, como mudança climática e poluição, vinculados à integração econômica global", "B": "A expansão descontrolada do comércio de armas entre nações que gera conflitos e degradação ambiental em regiões instáveis", "C": "A intensificação das migrações internacionais que eleva o consumo de recursos naturais nos países de destino", "D": "O aumento do protecionismo comercial entre blocos econômicos rivais que dificulta a cooperação ambiental internacional", "gabarito": "A"},
+  {"numero": 9, "materia": "física", "pergunta": "Quando dois objetos de massas iguais atingem o solo após caírem de alturas diferentes, qual fator determina que o objeto que caiu da maior altura terá maior energia cinética no impacto?", "A": "A massa maior do objeto que caiu de maior altura, pois objetos mais altos ganham mais massa durante a queda", "B": "A força da gravidade que atua com maior intensidade sobre o objeto que cai de altura maior", "C": "O tempo maior de queda, que faz com que a energia potencial do objeto aumente durante o trajeto", "D": "A rapidez maior adquirida pelo objeto que caiu de maior altura", "gabarito": "D"},
+  {"numero": 10, "materia": "química", "pergunta": "Por que as ligações covalentes são direcionais, enquanto as ligações iônicas não o são?", "A": "As ligações covalentes são direcionais porque os elétrons ficam livres e se movem entre os átomos, enquanto as iônicas exigem orientação espacial fixa", "B": "Porque as ligações covalentes dependem da formação de íons de cargas opostas que se atraem, enquanto as iônicas envolvem o compartilhamento de elétrons em orbitais", "C": "As ligações covalentes são direcionais porque envolvem o compartilhamento de elétrons em orbitais específicos, exigindo orientação espacial definida para maximizar a sobreposição e estabilidade, enquanto as ligações iônicas são mantidas por atração coulômbica não direcional entre íons de cargas opostas", "D": "As ligações covalentes são direcionais porque os átomos precisam perder ou ganhar elétrons para se estabilizarem, já as iônicas compartilham elétrons sem orientação", "gabarito": "C"},
+  {"numero": 11, "materia": "física", "pergunta": "Por que a energia cinética de um objeto depende do quadrado de sua velocidade, e não apenas de sua velocidade?", "A": "Porque a massa do objeto é multiplicada pela velocidade ao quadrado pela lei de Newton F=ma, e isso determina a aceleração necessária", "B": "Porque a força de atrito que atua sobre o objeto é proporcional ao quadrado de sua velocidade, exigindo mais energia para parar", "C": "Porque a energia cinética é proporcional à velocidade para conservar a quantidade de movimento linear do sistema", "D": "Porque o trabalho necessário para acelerar o objeto desde o repouso até certa velocidade é proporcional a mv², e a energia cinética é definida como esse trabalho líquido", "gabarito": "D"},
+  {"numero": 12, "materia": "geografia", "pergunta": "Qual é a função do efeito estufa dentro de uma faixa normal para a vida na Terra?", "A": "Manter o planeta aquecido, garantindo a manutenção da vida como a conhecemos", "B": "Bloquear completamente a saída de calor para o espaço, causando superaquecimento", "C": "Impedir que a radiação solar alcance a superfície terrestre, resfriando o planeta", "D": "Aumentar a temperatura do planeta de forma descontrolada, eliminando a vida", "gabarito": "A"},
+  {"numero": 13, "materia": "história", "pergunta": "Qual era a função principal da rede de obrigações entre senhores feudais e seus vassalos no contexto do feudalismo europeu?", "A": "Permitir a livre circulação de mercadorias e o desenvolvimento do comércio urbano", "B": "Organizar a distribuição democrática do poder político entre nobres e camponeses", "C": "Garantir a igualdade econômica entre todos os membros da sociedade feudal", "D": "Manter a coesão e a estabilidade do sistema feudal através de laços de dependência mútua", "gabarito": "D"},
+  {"numero": 14, "materia": "química", "pergunta": "Por que os elementos de uma mesma coluna da tabela periódica apresentam propriedades químicas semelhantes?", "A": "Porque possuem massas atômicas muito próximas entre si", "B": "Porque foram descobertos no mesmo ano por cientistas diferentes", "C": "Porque estão localizados no mesmo período da tabela periódica", "D": "Porque possuem configuração eletrônica semelhante, especialmente no nível de valência", "gabarito": "D"},
+  {"numero": 15, "materia": "física", "pergunta": "Por que um passageiro é empurrado para frente quando o ônibus freia bruscamente?", "A": "Por causa da força de atrito entre o assento e o passageiro, que o empurra para frente quando o ônibus freia", "B": "Porque o ônibus exerce uma força de reação sobre o passageiro, conforme a terceira lei de Newton", "C": "Devido à força centrífuga gerada pela frenagem do ônibus, que desvia o passageiro para frente", "D": "Por inércia, o corpo do passageiro tende a manter seu estado de movimento", "gabarito": "D"},
+  {"numero": 16, "materia": "história", "pergunta": "Qual foi o principal ideal político que orientou as transformações sociais e políticas durante a Revolução Francesa?", "A": "Nacionalismo extremo e expansionismo militar", "B": "Liberdade econômica e livre mercado", "C": "Direito divino dos reis e monarquia absoluta", "D": "Liberdade, igualdade e fraternidade", "gabarito": "D"},
+  {"numero": 17, "materia": "biologia", "pergunta": "Arbovírus são assim designados porque parte de seu ciclo de replicação ocorre nos insetos; esses vírus podem ser transmitidos aos seres humanos. O Ministério da Saúde alertou para o controle das arboviroses e o risco de epidemias sazonais no Brasil em 2020. Assinale a alternativa correta.", "A": "O vírus da febre amarela e o zika vírus podem ser transmitidos pela picada do mosquito Culex. Para ambos os casos não existe vacina, sendo considerada profilática a erradicação do inseto vetor e de suas larvas", "B": "O vírus da dengue e o zika vírus podem ser transmitidos pela picada do mosquito Aedes aegypti. A eliminação do inseto vetor e a eliminação dos focos de criação das larvas são medidas profiláticas", "C": "O vírus da febre amarela e o da chikungunya podem ser transmitidos pela picada do mosquito Aedes aegypti. Para ambos os casos, foram desenvolvidas vacinas e o controle do inseto vetor não é considerado uma medida profilática", "D": "O vírus da chikungunya e o da dengue podem ser transmitidos pela picada do mosquito Culex. A erradicação do inseto vetor e a eliminação das larvas são consideradas medidas profiláticas", "gabarito": "B"},
+  {"numero": 18, "materia": "história", "pergunta": "A epidemia de sífilis golpeou Nápoles, pela primeira vez, em 1494. Os ingleses a chamaram de “enfermidade francesa”, os franceses disseram que era um “mal napolitano” e os napolitanos achavam que vinha da América. O vírus, por definição, é o outro. Sexualmente transmissível, a sífilis materializou nos corpos, dos séculos XVI ao XIX, as formas de repressão e exclusão social da modernidade. (Adaptado de Paul B. Preciado, Aprendendo do vírus, em Sopa de Wuhan. APOS, 2020, p. 184-187.) Considerando as referências acima sobre a epidemia de sífilis na época moderna, é possível afirmar:", "A": "A história da sífilis baseia-se em experiências mundiais unívocas. Ela transcorre simultaneamente em toda parte e promove uma compreensão tolerante da diversidade dos sujeitos a partir da noção de raça", "B": "A história da sífilis a descreve como uma epidemia local. Ela implica uma percepção neutra do outro, na medida em que ele seria considerado a fonte e o fator de transmissão da doença", "C": "A história da sífilis teve longa duração na Euro-américa. O medo da doença contribuiu para a formação e o fortalecimento de políticas de repressão racial, que incidiam nos corpos dos sujeitos sociais", "D": "A história da sífilis mostra um trajeto fixo de expansão da epidemia, que começou em Nápoles e alcançou a América. Ela conta uma história do passado de exclusão dos burgueses, dos médicos e dos engenheiros da sociedade", "gabarito": "C"},
+  {"numero": 19, "materia": "história", "pergunta": "A casa de morar nas fazendas ou o palacete foram em geral construídos a partir de 1870. Representavam o poderio econômico e político do proprietário, assim como o gênero da pintura de paisagem que, segundo o historiador Rafael Marquese, foi mobilizado pela classe senhorial do Vale do Paraíba como uma resposta direta à crise da escravidão negra no Império do Brasil. (Adaptado de Ana Luiza Martins, “Representações da economia cafeeira: dos barões aos ‘Reis do café’, em Wilma Peres Costa e Ana Betraiz Demarchi Barel (orgs.), Cultura e Poder entre o Império e a República. São Paulo: Alameda, 2018, p. 195.) A partir do texto acima, é correto afirmar:", "A": "Os senhores do café incrementaram um sistema de produção cafeeiro moderno que atendia o mercado internacional. Desde a instalação da corte joanina no Brasil, eles investiram nas formas de morar como capital simbólico", "B": "Na crise capitalista da década de 1870, os produtores de café no Brasil alavancaram o tráfico de escravizados vindos de África e investiram na riqueza simbólica de suas propriedades", "C": "No Segundo Reinado, com a intensa crise na obtenção de escravizados para as plantações de café e a acirrada disputa na definição das políticas migratórias, os cafeicultores redefiniram seu capital simbólico", "D": "O investimento nas casas de fazenda e na pintura de paisagem reafirmava a importância social da classe senhorial. Era uma reação política contra a reforma agrária estabelecida na Lei de Terras de 1850", "gabarito": "C"},
+  {"numero": 20, "materia": "geografia", "pergunta": "A redução dos custos dos meios de transporte e comunicações, no final do século XX e início do XXI, contribuiu para qual processo histórico descrito no texto?", "A": "A Era das Grandes Navegações", "B": "A Expansão do Império Romano", "C": "Globalização", "D": "A Revolução Industrial", "gabarito": "C"},
+  {"numero": 21, "materia": "química", "pergunta": "Por que as ligações covalentes tendem a ocorrer principalmente entre átomos de não metais com eletronegatividades similares?", "A": "Porque os não metais têm baixa energia de ionização, facilitando a transferência de elétrons", "B": "Porque remover completamente um elétron desses átomos requer muita energia, então o compartilhamento é mais favorável", "C": "Porque os átomos de não metais precisam ganhar elétrons para ficarem estáveis, então doam-nos aos metais", "D": "Porque os metais precisam perder elétrons facilmente, o que é mais fácil do que compartilhá-los", "gabarito": "B"},
+  {"numero": 22, "materia": "história", "pergunta": "A proclamação dos ideais de Liberdade, Igualdade e Fraternité durante a Revolução Francesa está diretamente associada a qual transformação social ocorrida no período?", "A": "Transferência do poder político para a burguesia industrial", "B": "Eliminação do sistema de voto censitário na França", "C": "Abolição dos privilégios feudais, aristocráticos e religiosos", "D": "Mudança do regime monárquico para uma república federativa", "gabarito": "C"},
+  {"numero": 23, "materia": "geografia", "pergunta": "Qual é a principal consequência da intensificação do efeito estufa causada pelas atividades humanas, como a queima de combustíveis fósseis e o desmatamento?", "A": "Aumento da camada de ozônio na estratosfera", "B": "Chuva ácida decorrente da poluição industrial", "C": "Formação de buracos na camada de ozônio", "D": "Aquecimento global", "gabarito": "D"},
+  {"numero": 24, "materia": "geografia", "pergunta": "Qual é a principal consequência da intensificação do efeito estufa causada por atividades humanas como a queima de combustíveis fósseis e o desmatamento?", "A": "Aumento da camada de ozônio na atmosfera", "B": "Aquecimento global", "C": "Redução da temperatura média global do planeta", "D": "Formação de chuva ácida em áreas industriais", "gabarito": "B"},
+  {"numero": 25, "materia": "biologia", "pergunta": "Qual é a principal função da mitocôndria no processo de respiração celular nas células eucarióticas?", "A": "Armazenar e transportar proteínas sintetizadas no retículo endoplasmático para o complexo de Golgi", "B": "Produzir energia na forma de ATP a partir de substâncias orgânicas como a glicose", "C": "Converter energia luminosa em energia química durante a fotossíntese nas células vegetais", "D": "Realizar a síntese de lipídios e detoxificação de substâncias tóxicas no interior da célula", "gabarito": "B"},
+  {"numero": 26, "materia": "biologia", "pergunta": "Por que quase todo o oxigênio livre da atmosfera tem origem na fotossíntese realizada por plantas, algas e cianobactérias?", "A": "Porque as plantas, algas e cianobactérias realizam fotossíntese anoxigênica, que não libera oxigênio, mas produz outros gases", "B": "Porque as plantas absorvem oxigênio do ar durante a fotossíntese e o devolvem na forma de vapor de água", "C": "Porque o oxigênio é formado pela decomposição da matéria orgânica realizada por fungos e bactérias no solo", "D": "Porque nesse tipo de fotossíntese a água é usada como doadora de elétrons, liberando oxigênio como subproduto", "gabarito": "D"},
+  {"numero": 27, "materia": "geografia", "pergunta": "A Amazônia brasileira ganhou destaque nos últimos anos nos noticiários da mídia nacional e estrangeira, face ao avanço de graves problemas socioambientais. Nesse contexto, as unidades de conservação, como as Reservas Extrativistas (RESEX), introduzidas pela Lei 9.985 em 18/07/2000, cumprem um papel importante na preservação ambiental e na proteção social. Sobre as RESEX no bioma amazônico, é correto afirmar que são áreas", "A": "coletivas, demarcadas para populações indígenas, podendo ser usadas economicamente por meio de pequenas atividades de extrativismo vegetal, mineral e animal. Crescem dentro das RESEX a exploração turística e as atividades garimpeiras", "B": "públicas, destinadas ao usufruto das populações tradicionais ribeirinhas para moradia e atividades econômicas de baixo impacto ambiental. Aumentam no entorno das RESEX a exploração de madeira e o desmatamento para a implantação de atividades pecuárias", "C": "coletivas, concedidas para uso misto das populações indígenas e quilombolas, que exploram comercialmente as riquezas existentes com atividades extrativistas e agropecuária. Aumentam no entorno das RESEX núcleos urbanos e atividades de exploração madeireira", "D": "públicas, destinadas às populações tradicionais para residência e extrativismo sustentável; quando autorizado pelo Estado, grandes empresas podem explorar recursos naturais em larga escala. Crescem dentro das RESEX os impactos ambientais e a expulsão de população", "gabarito": "B"},
+  {"numero": 28, "materia": "história", "pergunta": "Qual foi a principal consequência da regionalização do poder característica do feudalismo europeu para a organização social da época?", "A": "A fragmentação do poder entre diversos reinos bárbaros que impediu completamente qualquer tipo de comércio entre as regiões da Europa", "B": "A concentração do poder nas mãos de uma aristocracia rural que dominava a terra com grande autonomia e subjugava a maior parte da população", "C": "A democratização das relações sociais, com a gradual eliminação das hierarquias e o surgimento de assembleias populares para decidir sobre impostos e leis", "D": "O fortalecimento do poder central do rei, que passou a controlar diretamente todas as terras e vassalos por meio de uma burocracia eficiente", "gabarito": "B"},
+  {"numero": 29, "materia": "física", "pergunta": "Quando um ônibus freia bruscamente, os passageiros são projetados para frente; qual é a causa física desse fenômeno?", "A": "Inércia dos passageiros, que tendem a manter seu estado de movimento uniforme", "B": "Campo gravitacional da Terra, que puxa os passageiros para frente quando o ônibus diminui a velocidade", "C": "Ação da força centrífuga que empurra os passageiros para frente durante a frenagem", "D": "Força de atrito entre os passageiros e os assentos, que os impulsiona no sentido do movimento", "gabarito": "A"},
+  {"numero": 30, "materia": "geografia", "pergunta": "Por que o desenvolvimento do navio a vapor e das ferrovias, no início do século XIX, contribuiu para intensificar a globalização?", "A": "Porque eliminaram completamente as barreiras comerciais entre os países, acabando com o protecionismo", "B": "Porque proibiram a migração de pessoas entre continentes, controlando o fluxo populacional", "C": "Porque reduziram a necessidade de transporte marítimo, tornando as ferrovias o único meio de comunicação global", "D": "Porque permitiram um intercâmbio global mais rápido de pessoas, bens e ideias", "gabarito": "D"},
+  {"numero": 31, "materia": "química", "pergunta": "Qual é a principal consequência do compartilhamento de pares de elétrons em ligações covalentes para a estabilidade dos átomos envolvidos?", "A": "Permite que cada átomo atinja o equivalente a uma camada de valência completa, adquirindo uma configuração eletrônica estável", "B": "Faz com que os átomos percam elétrons definitivamente, transformando-se em íons de cargas opostas que se atraem mutuamente", "C": "Provoca o preenchimento completo do núcleo atômico, tornando os prótons e nêutrons mais estáveis dentro do átomo", "D": "Garante que os átomos fiquem unidos por forças eletrostáticas não direcionais, formando estruturas cristalinas extensas e ordenadas", "gabarito": "A"},
+  {"numero": 32, "materia": "biologia", "pergunta": "Por que as células do coração e do sistema nervoso, na extremidade dos axônios, possuem grande quantidade de mitocôndrias?", "A": "Porque essas células possuem mais DNA mitocondrial para reparar o tecido", "B": "Porque essas células precisam de mitocôndrias para produzir ácidos gordos", "C": "Porque essas células têm maior necessidade de energia", "D": "Porque essas células usam mitocôndrias para sintetizar glicose", "gabarito": "C"},
+  {"numero": 33, "materia": "história", "pergunta": "Qual foi a principal consequência política da Revolução Francesa para o sistema de governo que vigorava na França antes de 1789?", "A": "A manutenção da monarquia com pequenas reformas liberais propostas pelo próprio rei", "B": "A substituição gradual da monarquia por um sistema feudal mais descentralizado", "C": "O colapso da monarquia absolutista que governava a França há séculos", "D": "A criação de uma república parlamentarista com participação limitada da burguesia", "gabarito": "C"},
+  {"numero": 34, "materia": "biologia", "pergunta": "Por que as células do coração, do sistema nervoso e do sistema muscular possuem grande quantidade de mitocôndrias?", "A": "Porque essas células têm maior necessidade de energia", "B": "Porque essas células são responsáveis pela síntese de hormônios esteroides", "C": "Porque essas células precisam produzir mais ATP para a contração muscular", "D": "Porque essas células têm maior quantidade de DNA nuclear para controlar o metabolismo", "gabarito": "A"},
+  {"numero": 35, "materia": "biologia", "pergunta": "Qual é a principal função da mitocôndria no processo de respiração celular e qual é a consequência direta da sua atividade para a célula?", "A": "A mitocôndria converte substâncias orgânicas como a glicose em energia sob a forma de ATP, fornecendo energia química para as reações bioquímicas celulares", "B": "A mitocôndria armazena energia luminosa captada do sol e a transforma em glicose, que é distribuída para todas as partes da célula", "C": "A mitocôndria decompõe resíduos celulares tóxicos em água e oxigênio, limpando a célula e fornecendo oxigênio para o citoplasma", "D": "A mitocôndria produz proteínas essenciais para a célula através da transcrição do seu DNA circular, sendo a principal fonte de enzimas celulares", "gabarito": "A"},
+  {"numero": 36, "materia": "física", "pergunta": "Por que a energia cinética de um objeto depende do quadrado de sua velocidade, e não apenas de sua velocidade?", "A": "Porque o trabalho líquido necessário para acelerar um objeto do repouso até certa velocidade é proporcional a mv², e como o trabalho é a transferência de energia, a energia cinética deve depender do quadrado da velocidade", "B": "Porque a força que atua sobre o objeto é proporcional ao quadrado de sua velocidade", "C": "Porque a inércia do objeto aumenta com o quadrado de sua velocidade", "D": "Porque a massa do objeto é diretamente proporcional ao quadrado de sua velocidade", "gabarito": "A"},
+  {"numero": 37, "materia": "física", "pergunta": "Balões de Mylar metalizados são bastante comuns em festas, sendo comercializados em lojas e parques. Ascendem na atmosfera quando preenchidos com gás hélio e só murcham definitivamente se apresentarem algum vazamento. Imagine que um cliente tenha comprado um desses balões e, após sair da loja, retorna para reclamar, dizendo: “não bastasse a noite fria que está lá fora, ainda tenho que voltar para trocar o balão com defeito”. O vendedor da loja, depois de conversar um pouco com o cliente, sugere não trocá-lo e afirma que o balão está", "A": "como saiu da loja; garante que estará normal na casa do cliente, pois as moléculas do gás irão aumentar de tamanho, voltando ao normal num ambiente mais quente", "B": "como saiu da loja; garante que não há vazamento e que o balão estará normal na casa do cliente, considerando que o gás irá se expandir num ambiente mais quente", "C": "murcho; propõe enchê-lo com ar, pois o balão é menos permeável ao ar, o que garantirá que ele não irá murchar lá fora e, na casa do cliente, irá se comportar como se estivesse cheio com hélio", "D": "murcho; propõe enchê-lo novamente com hélio e garante que o balão não voltará a murchar quando for retirado da loja, mantendo o formato na casa do cliente", "gabarito": "B"},
+  {"numero": 38, "materia": "geografia", "pergunta": "Qual das consequências da globalização está diretamente relacionada ao aumento do risco de desafios ambientais globais, como a poluição do ar e a pesca predatória nos oceanos?", "A": "O desenvolvimento de políticas migratórias mais restritivas entre países", "B": "A expansão das fronteiras políticas e a criação de novos Estados nacionais", "C": "O crescimento das redes sociais e a digitalização das comunicações globais", "D": "A integração econômica e o aumento do comércio internacional", "gabarito": "D"},
+  {"numero": 39, "materia": "física", "pergunta": "Quando um passageiro em pé dentro de um ônibus é projetado para frente ao frear bruscamente, qual propriedade física explica esse fenômeno?", "A": "Inércia", "B": "Atrito", "C": "Força centrípeta", "D": "Impulso", "gabarito": "A"},
+  {"numero": 40, "materia": "biologia", "pergunta": "A partícula viral do novo coronavírus (SARS-CoV-2), conhecida como vírion, é constituída por poucas proteínas, uma fita de RNA e um envelope derivado de estruturas celulares, como membrana plasmática e organelas. A Organização Mundial de Saúde recomenda hábitos de higiene para prevenção da contaminação ao SARS-CoV-2, incluindo lavar com frequência as mãos com água e sabão. (Adaptado de https://www.bbc.com/portuguese/geral-52096406. Acessado em 25/07/2020.) Considerando seus conhecimentos sobre vírus, assinale a alternativa que justifica a recomendação apresentada no texto.", "A": "As poucas proteínas que compõem o nucleocapsídeo são diluídas em contato com sabão e água, na qual existe pouca tensão superficial, e, portanto, a partícula viral não é capaz de infectar a célula humana", "B": "O envelope viral é formado por lipídios, moléculas anfipáticas, que, em contato com sabão e água (moléculas apolar e polar respectivamente), têm sua estrutura rompida, inativando assim a partícula viral", "C": "A fita de RNA é formada por nucleotídeos que contêm ribose, açúcar e fosfato, e, em contato com sabão e água, têm sua capacidade de integração ao DNA da célula humana bloqueada", "D": "As organelas, constituídas por lipídios, carboidratos e proteínas, em contato com sabão e água, são clivadas e perdem a capacidade de produzir moléculas essenciais ao metabolismo viral", "gabarito": "B"},
+  {"numero": 41, "materia": "biologia", "pergunta": "Por que a fotossíntese realizada por plantas libera oxigênio, enquanto a forma anoxigênica não o faz?", "A": "Porque nas plantas a clorofila libera oxigênio ao absorver luz, enquanto na forma anoxigênica essa pigmento não existe", "B": "Porque as plantas usam oxigênio como fonte de energia na fotossíntese, e as bactérias anoxigênicas utilizam compostos orgânicos como doadores de elétrons", "C": "Porque na fotossíntese das plantas o CO2 é oxidado e libera O₂, enquanto na anoxigênica o carbono é reduzido sem liberar gases", "D": "Porque nas plantas a água é o agente redutor, sendo oxidada e liberando O₂, enquanto na fotossíntese anoxigênica substâncias diferentes da água fornecem os elétrons, sem liberação de oxigênio", "gabarito": "D"},
+  {"numero": 42, "materia": "física", "pergunta": "Qual é a consequência direta de se dobrar a velocidade de um objeto em movimento, mantendo sua massa constante, sobre sua energia cinética?", "A": "A energia cinética dobra", "B": "A energia cinética quadruplica", "C": "A energia cinética aumenta em 50%", "D": "A energia cinética permanece inalterada", "gabarito": "B"},
+  {"numero": 43, "materia": "química", "pergunta": "Por que os elementos com propriedades químicas semelhantes estão posicionados nas mesmas colunas da tabela periódica?", "A": "Porque estão no mesmo grupo, que indica configuração eletrônica semelhante e, portanto, propriedades químicas similares", "B": "Porque pertencem ao bloco d, que indica elementos de transição com alta reatividade e propriedades metálicas idênticas", "C": "Porque ocupam a mesma linha horizontal, que indica o mesmo raio atômico e, consequentemente, comportamento químico uniforme", "D": "Porque estão no mesmo período, que indica o mesmo número de camadas eletrônicas e, portanto, propriedades físicas similares", "gabarito": "A"},
+  {"numero": 44, "materia": "química", "pergunta": "A bula do medicamento genérico “cloridrato de venlafaxina” informa apresentações de cápsulas de liberação controlada, cada uma contendo 42,4 mg dessa substância, o que corresponde a 37,5 mg de venlafaxina neutra. O cloridrato de venlafaxina corresponde à molécula venlafaxina neutra associada ao HCl. Isso confere ao cloridrato de venlafaxina uma massa molar e uma solubilidade maiores em água (quando comparado com a venlafaxina neutra). Considerando essas informações, pode-se afirmar que a cada molécula de venlafaxina neutra se associa(m) Dado: massa molar do HCl = 36,5 g/mol.", "A": "uma molécula de HCl, então a massa molar da venlafaxina neutra é de aproximadamente 140 g/mol", "B": "uma molécula de HCl, então a massa molar da venlafaxina neutra é de aproximadamente 279 g/mol", "C": "duas moléculas de HCl, então a massa molar da venlafaxina neutra é de aproximadamente 279 g/mol", "D": "duas moléculas de HCl, então a massa molar da venlafaxina neutra é de aproximadamente 140 g/mol", "gabarito": "B"},
+  {"numero": 45, "materia": "biologia", "pergunta": "Qual é a principal consequência ecológica da liberação de oxigênio durante a fotossíntese realizada por plantas, algas e cianobactérias?", "A": "A fotossíntese oxigênica é responsável por quase todo o oxigênio livre da atmosfera e das águas, sustentando a respiração da maioria dos seres vivos", "B": "O oxigênio produzido pela fotossíntese oxigênica é usado diretamente pelas plantas para sintetizar proteínas e ácidos nucleicos necessários ao desenvolvimento dos tecidos", "C": "Durante a fotossíntese oxigênica, o oxigênio liberado é o principal gás responsável pelo efeito estufa, regulando a temperatura média da superfície terrestre", "D": "A liberação de oxigênio pela fotossíntese oxigênica permite que as plantas realizem a respiração celular durante a noite, garantindo energia contínua para seu crescimento", "gabarito": "A"},
+  {"numero": 46, "materia": "história", "pergunta": "Qual foi um dos fatores que contribuiu para o declínio do feudalismo a partir do século XIII?", "A": "Fortalecimento do comércio marítimo no Mediterrâneo oriental", "B": "Aumento do poder dos senhores feudais sobre os camponeses", "C": "Surgimento de novas monarquias centralizadas e poderosas", "D": "Expansão do Império Romano do Oriente sobre a Europa Ocidental", "gabarito": "C"},
+  {"numero": 47, "materia": "física", "pergunta": "As cirurgias corretivas a laser para a visão estão cada vez mais eficientes. A técnica corretiva mais moderna é baseada na extração de um pequeno filamento da córnea, modificando a sua curvatura. No caso de uma cirurgia para correção de miopia, o procedimento é feito para deixar a córnea mais plana. Assinale a alternativa que explica corretamente o processo de correção da miopia.", "A": "Na miopia, a imagem do ponto remoto se forma antes da retina e a cirurgia visa a aumentar a distância focal da lente efetiva do olho", "B": "Na miopia, a imagem do ponto remoto se forma depois da retina e a cirurgia visa a aumentar a distância focal da lente efetiva do olho", "C": "Na miopia, a imagem do ponto remoto se forma depois da retina e a cirurgia visa a diminuir a distância focal da lente efetiva do olho", "D": "Na miopia, a imagem do ponto remoto se forma antes da retina e a cirurgia visa a diminuir a distância focal da lente efetiva do olho", "gabarito": "A"},
+  {"numero": 48, "materia": "geografia", "pergunta": "Qual é a função do efeito estufa dentro de uma faixa normal para a vida na Terra?", "A": "Impedir que a radiação solar atinja a superfície terrestre, resfriando o planeta", "B": "Aumentar a temperatura do planeta de forma descontrolada, eliminando todas as formas de vida", "C": "Bloquear completamente a saída de calor do planeta, causando congelamento total", "D": "Manter o planeta aquecido, garantindo a manutenção da vida", "gabarito": "D"},
+  {"numero": 49, "materia": "química", "pergunta": "Como a organização dos elementos em períodos na Tabela Periódica permite prever a variação das propriedades metálicas e não metálicas ao longo de uma mesma linha?", "A": "Dentro de um período, as propriedades metálicas e não metálicas se alternam regularmente a cada elemento, criando um padrão repetitivo de metal, não metal, metal, não metal", "B": "Ao longo de um período, os elementos tornam-se mais metálicos da esquerda para a direita, pois ganham elétrons na camada de valência e aumentam a condutividade elétrica", "C": "Em um mesmo período, os elementos apresentam propriedades metálicas e não metálicas semelhantes, já que todos possuem o mesmo número de camadas eletrônicas", "D": "Ao longo de um período, os elementos tornam-se menos metálicos da esquerda para a direita, passando de metais à esquerda para não metais à direita", "gabarito": "D"},
+  {"numero": 50, "materia": "química", "pergunta": "Considerando o posicionamento dos elementos em um mesmo período da Tabela Periódica, qual é a principal consequência observável nas propriedades químicas ao se deslocar da esquerda para a direita ao longo de uma linha?", "A": "Os elementos exibem diminuição gradual na eletronegatividade e aumento no raio atômico", "B": "Os elementos tornam-se progressivamente menos metálicos e mais não metálicos", "C": "Os elementos apresentam aumento progressivo na capacidade de doar elétrons e formar cátions", "D": "Os elementos passam a ter maior reatividade metálica e maior tendência a formar óxidos básicos", "gabarito": "B"}
+];
+
+const campos = [
+  { id: "relevancia", titulo: "Relevância", dica: "A pergunta cobra algo importante do assunto? (1 = nada, 5 = muito)", opcoes: ["1", "2", "3", "4", "5"] },
+  { id: "distratores", titulo: "Alternativas erradas", dica: "Elas enganam quem não estudou direito? (1 = nada, 5 = muito)", opcoes: ["1", "2", "3", "4", "5"] },
+  { id: "dificuldade", titulo: "Dificuldade", dica: "O nível é adequado para vestibular? (1 = nada adequado, 5 = bem adequado)", opcoes: ["1", "2", "3", "4", "5"] },
+  { id: "aprovada", titulo: "Usaria em uma prova sem mudar nada?", dica: "", opcoes: ["sim", "nao"] },
+];
+
+let atual = 0;
+let nome = "";
+let notas = {};
+
+function pega(id) {
+  return document.getElementById(id);
+}
+
+// a questão só conta como feita se tiver as 3 notas e o sim/não
+function completa(numero) {
+  const n = notas[numero] || {};
+  return campos.every(c => n[c.id]);
+}
+
+function salva(campo, valor) {
+  const numero = questoes[atual].numero;
+  if (!notas[numero]) notas[numero] = {};
+  notas[numero][campo] = valor;
+  localStorage.setItem("notas_" + nome, JSON.stringify(notas));
+  mostraLista();
+}
+
+function mostraLista() {
+  const feitas = questoes.filter(q => completa(q.numero)).length;
+  pega("feitas").textContent = feitas + " de " + questoes.length + " avaliadas";
+  pega("lista").innerHTML = "";
+  questoes.forEach((q, i) => {
+    const b = document.createElement("button");
+    b.textContent = q.numero;
+    if (completa(q.numero)) b.classList.add("feita");
+    if (i == atual) b.classList.add("atual");
+    b.onclick = () => vaiPara(i);
+    pega("lista").appendChild(b);
+  });
+}
+
+function mostraQuestao() {
+  const q = questoes[atual];
+  const n = notas[q.numero] || {};
+  pega("contador").textContent = "Questão " + q.numero + " de " + questoes.length;
+  pega("materia").textContent = q.materia;
+  pega("pergunta").textContent = q.pergunta;
+
+  pega("alternativas").innerHTML = "";
+  for (const letra of ["A", "B", "C", "D"]) {
+    const li = document.createElement("li");
+    li.textContent = letra + ") " + q[letra];
+    if (letra == q.gabarito) {
+      li.classList.add("certa");
+      li.textContent += " (correta)";
+    }
+    pega("alternativas").appendChild(li);
+  }
+
+  // monta os botões das notas
+  pega("notas").innerHTML = "";
+  for (const c of campos) {
+    const f = document.createElement("fieldset");
+    f.innerHTML = "<legend>" + c.titulo + "</legend><div class='dica'>" + c.dica + "</div><div class='opcoes'></div>";
+    for (const op of c.opcoes) {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = c.id;
+      input.checked = n[c.id] == op;
+      input.onchange = () => salva(c.id, op);
+      label.append(input, op == "nao" ? "não" : op);
+      f.querySelector(".opcoes").appendChild(label);
+    }
+    pega("notas").appendChild(f);
+  }
+
+  pega("comentario").value = n.comentario || "";
+  pega("anterior").disabled = atual == 0;
+  pega("proxima").disabled = atual == questoes.length - 1;
+  mostraLista();
+}
+
+function vaiPara(i) {
+  atual = i;
+  mostraQuestao();
+  window.scrollTo(0, 0);
+}
+
+// coloca aspas para as vírgulas do texto não quebrarem o csv
+function aspas(texto) {
+  return '"' + String(texto || "").replaceAll('"', '""').replaceAll("\n", " ") + '"';
+}
+
+function montaCsv() {
+  let csv = "numero,pergunta,relevancia,distratores,dificuldade,aprovada,comentario\n";
+  for (const q of questoes) {
+    const n = notas[q.numero] || {};
+    csv += [q.numero, aspas(q.pergunta), n.relevancia, n.distratores, n.dificuldade, n.aprovada, aspas(n.comentario)].join(",") + "\n";
+  }
+  return "\ufeff" + csv;
+}
+
+async function envia() {
+  const faltam = questoes.filter(q => !completa(q.numero)).length;
+  if (faltam == questoes.length) {
+    pega("depois").textContent = "Avalie pelo menos uma questão antes de enviar.";
+    return;
+  }
+  if (faltam > 0 && !confirm("Ainda faltam " + faltam + " questões. Enviar mesmo assim?")) return;
+
+  pega("enviar").disabled = true;
+  pega("depois").textContent = "Enviando...";
+  try {
+    const dados = JSON.stringify({ nome: nome, csv: montaCsv() });
+    const resposta = await fetch(endereco, { method: "POST", body: dados });
+    if (await resposta.text() != "ok") throw new Error("não salvou");
+    pega("depois").textContent = "Pronto, suas notas foram enviadas. Obrigado pela ajuda!";
+  } catch (erro) {
+    pega("depois").textContent = "Não deu para enviar. Tente de novo ou baixe uma cópia e me mande o arquivo.";
+  }
+  pega("enviar").disabled = false;
+}
+
+function baixa() {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([montaCsv()], { type: "text/csv" }));
+  link.download = "avaliacao_" + nome + ".csv";
+  link.click();
+}
+
+function comeca() {
+  // tira acento e espaço porque o nome vai no arquivo
+  nome = pega("nome").value.normalize("NFD").replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+  if (nome == "") {
+    pega("aviso").textContent = "Coloque seu nome para começar.";
+    return;
+  }
+  localStorage.setItem("nome", pega("nome").value);
+  // cada pessoa tem as suas notas, se usarem o mesmo computador
+  notas = JSON.parse(localStorage.getItem("notas_" + nome) || "{}");
+  pega("inicio").hidden = true;
+  pega("avaliacao").hidden = false;
+
+  // volta na primeira que ainda não foi feita
+  const i = questoes.findIndex(q => !completa(q.numero));
+  vaiPara(i == -1 ? 0 : i);
+}
+
+pega("nome").value = localStorage.getItem("nome") || "";
+pega("comecar").onclick = comeca;
+pega("nome").onkeydown = e => { if (e.key == "Enter") comeca(); };
+pega("comentario").oninput = e => salva("comentario", e.target.value);
+pega("anterior").onclick = () => vaiPara(atual - 1);
+pega("proxima").onclick = () => vaiPara(atual + 1);
+pega("enviar").onclick = envia;
+pega("baixar").onclick = baixa;
+</script>
+</body>
+</html>
