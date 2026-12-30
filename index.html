@@ -241,13 +241,20 @@ function montaCsv() {
   return "\ufeff" + csv;
 }
 
+let avisou = false;
+
 async function envia() {
   const faltam = questoes.filter(q => !completa(q.numero)).length;
   if (faltam == questoes.length) {
     pega("depois").textContent = "Avalie pelo menos uma questão antes de enviar.";
     return;
   }
-  if (faltam > 0 && !confirm("Ainda faltam " + faltam + " questões. Enviar mesmo assim?")) return;
+  // avisa na primeira vez, no segundo clique envia assim mesmo
+  if (faltam > 0 && !avisou) {
+    avisou = true;
+    pega("depois").textContent = "Ainda faltam " + faltam + " questões. Para enviar assim mesmo, clique em enviar de novo.";
+    return;
+  }
 
   pega("enviar").disabled = true;
   pega("depois").textContent = "Enviando...";
